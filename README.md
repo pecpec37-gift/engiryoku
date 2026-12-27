@@ -68,7 +68,7 @@ npm ci
 copy .env.example .env.local     # 中に firebaseConfig を貼る。貼らなくても「ひとりでお試し」は動く
 npm run dev
 npm test                         # 得点・順位・ルールのテスト
-npm run test:emulator            # 公式エミュレーターで同じテスト（Java 21以上）
+npm run test:emulator            # 公式エミュレーターで同じテスト（Java 25以上）
 npm run test:screens             # 4台分の画面を自動操作（Python と Playwright が必要）
 ```
 
