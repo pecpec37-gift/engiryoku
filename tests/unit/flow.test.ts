@@ -177,7 +177,7 @@ describe('入室', () => {
     await A.startGame(q.db[0], q.code)
     await expect(A.joinRoom(q.w.as('z'), q.code, '四人目')).rejects.toThrow('ゲーム中')
   })
-  it('同時に入室しても全員が入れる', async () => {
+  it.each([1, 2, 3])('同時に入室しても全員が入れる（%i回目）', async () => {
     const w = world()
     const host = w.as('h')
     const code = await A.createRoom(host, 'ホスト')

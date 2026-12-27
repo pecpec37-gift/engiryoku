@@ -35,13 +35,27 @@ export class FirebaseDb implements Db {
   }
   async tx(path: string, fn: (d: Data | null) => Data | null, kind: 'set' | 'update' = 'update') {
     const ref = doc(this.fs, path)
-    await runTransaction(this.fs, async (t) => {
-      const s = await t.get(ref)
-      const out = fn(s.exists() ? decode(s.data()) : null)
-      if (!out) return
-      if (kind === 'set') t.set(ref, encode(out))
-      else t.update(ref, encode(out))
-    }, { maxAttempts: 15 })
+    for (let round = 0; ; round++) {
+      let read = ''
+      try {
+        await runTransaction(this.fs, async (t) => {
+          const s = await t.get(ref)
+          const old = s.exists() ? decode(s.data()) : null
+          read = JSON.stringify(old)
+          const out = fn(old)
+          if (!out) return
+          if (kind === 'set') t.set(ref, encode(out))
+          else t.update(ref, encode(out))
+        }, { maxAttempts: 15 })
+        return
+      } catch (e) {
+        // 読んだ直後にほかの人が先に書くと、ルールは新しい内容と比べて「許可しない」と答える（全員が同時に入室したときなど）。
+        // 内容が変わっていたときだけ、少し待って読み直す。変わっていなければ、本当に許可されていない
+        if ((e as { code?: string }).code !== 'permission-denied' || round >= 20) throw e
+        if (JSON.stringify(await this.get(path)) === read) throw e
+        await new Promise((r) => setTimeout(r, 50 + Math.random() * 400))
+      }
+    }
   }
   async batch(ops: { kind: 'set' | 'update'; path: string; data: Data }[]) {
     const b = writeBatch(this.fs)
